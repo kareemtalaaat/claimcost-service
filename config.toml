@@ -1,0 +1,32 @@
+# Every tunable value for ClaimCost. Paths are relative to the project root.
+[data]
+raw_path = "data/raw/claims.csv"
+n_rows = 4000
+seed = 42
+
+[split]
+test_size = 0.2
+random_state = 42
+
+[cv]
+n_splits = 5
+
+[paths]
+model_path = "reports/model.joblib"
+metrics_path = "reports/metrics.json"
+mlflow_tracking_uri = "sqlite:///mlflow.db"
+
+[models.ridge]
+alpha = 1.0
+
+[models.gradient_boosting]
+max_depth = 4
+learning_rate = 0.05
+max_iter = 300
+l2_regularization = 1.0
+
+[selection]
+# The simplicity rule, written before the results were seen:
+# keep the simplest model whose mean CV MAE is within tolerance_pct of the best.
+# Order of simplicity: dummy < ridge < gradient_boosting.
+tolerance_pct = 2.0
