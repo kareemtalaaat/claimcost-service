@@ -1,0 +1,208 @@
+# ClaimCost Estimator Service
+
+A tested, containerised claim cost prediction API with a Streamlit demo, built
+from data to deployment as the Course 4 guided project.
+
+**Result.** The chosen model is a Ridge regression on the six policy fields. On
+800 held-out policies it has a **test MAE of 10,864 EGP** against a mean baseline's
+13,222 EGP, a 17.8% reduction, with R² 0.315. The API, the tests, the Streamlit
+demo and the MLflow tracking all run here. The public demo and the Docker run do
+not: this environment has no Docker daemon and no hosting, and that gap is stated
+in section 9 rather than papered over.
+
+---
+
+## 1. Layout
+
+```
+config.toml              every tunable value: paths, split, folds, hyperparameters, the selection rule
+src/make_data.py         the 4,000-row seeded generator
+src/train.py             split, compare on one KFold, choose by the simplicity rule, score once, log to MLflow
+src/find_best.py         prints the MLflow run with the lowest test MAE
+src/api.py               FastAPI service: /health and /predict with a validated schema
+src/app.py               Streamlit demo: local model or the API, with a timeout and clear errors
+tests/test_api.py        9 tests: the happy path and every way the schema should refuse
+reports/metrics.json     the CV table, the test result and the selection record
+reports/model.joblib     the fitted pipeline
+docs/                    the captures the brief asks for, and what is missing
+MONITORING.md            what to monitor, how drift is detected, how to retrain and roll back
+Dockerfile, .dockerignore
+```
+
+---
+
+## 2. Install and run
+
+Python 3.10 or later (3.11 in the container).
+
+```bash
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+python -m src.make_data              # writes data/raw/claims.csv, 4,000 rows, seed 42
+python -m src.train                  # trains, logs 4 MLflow runs, writes reports/
+python -m src.find_best              # prints the run with the lowest test MAE
+python -m pytest tests/ -q           # 9 tests
+uvicorn src.api:app --port 8000      # the service, with /docs for Swagger
+streamlit run src/app.py             # the demo on http://localhost:8501
+```
+
+Everything reads `config.toml`; no path or hyperparameter is hard-coded in the
+training code.
+
+---
+
+## 3. Data
+
+`src/make_data.py` generates 4,000 policies with seed 42:
+
+| Column | Range |
+| --- | --- |
+| `driver_age` | 18 to 80 |
+| `vehicle_age_years` | 0 to 25 |
+| `annual_mileage_km` | 1,000 to 60,000 |
+| `prior_claims` | 0 to 6 |
+| `vehicle_type` | sedan, suv, van |
+| `claim_cost_egp` | the target, mean 26,381 EGP, median 22,319, max 168,170 |
+
+The target comes from a documented rule: a base cost by vehicle type, multiplied
+by a young-driver factor, a vehicle-age factor, a mileage factor and a prior-claims
+factor, with gamma noise. That makes the data learnable and the baseline beatable
+without pretending it is real insurance data.
+
+---
+
+## 4. Protocol and the simplicity rule
+
+1. Split first, 80/20, `random_state=42`. Nothing below sees the test rows.
+2. Score a `DummyRegressor(mean)`, a `Ridge(alpha=1.0)` and a
+   `HistGradientBoostingRegressor` on the **same** `KFold(5, shuffle=True,
+   random_state=42)`, with scaling and one-hot encoding inside the pipeline.
+3. Apply the rule in `config.toml`, written before the results were seen: keep the
+   simplest model whose mean CV MAE is within 2% of the best, where the order of
+   simplicity is dummy, then ridge, then gradient boosting.
+4. Fit the chosen model on all training rows, score the test set once, save the
+   model and the metrics, and log every run to MLflow.
+
+| Model | CV MAE (EGP) | Spread |
+| --- | --- | --- |
+| Dummy, mean | 12,882 | ± 186 |
+| **Ridge, alpha 1.0** | **10,693** | ± 162 |
+| Gradient boosting | 10,734 | ± 198 |
+
+Gradient boosting is 0.4% behind ridge on CV, which is inside the 2% tolerance, so
+the rule keeps the simpler model. That is the whole point of writing the rule
+first: without it, the more impressive-sounding model would have been chosen for a
+0.4% difference in the wrong direction.
+
+**Test set, once:** MAE **10,864 EGP**, R² 0.315, against a baseline MAE of
+13,222 EGP on the same 800 policies.
+
+---
+
+## 5. The API
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /health` | `{"status": "ok", "model_loaded": true}` |
+| `POST /predict` | validated request in, `estimated_cost_egp` out, clipped at zero |
+
+The request schema is where the data ranges live: `Field(ge=18, le=80)` for the
+driver's age, `ge=1000, le=60000` for mileage, a `Literal` for the vehicle type and
+`extra="forbid"`, so a typo in a field name is a 422 and not a silently ignored
+value. The response has its own schema, with the estimate constrained to be
+non-negative.
+
+```bash
+curl -X POST http://localhost:8000/predict -H 'Content-Type: application/json' \
+  -d '{"driver_age":35,"vehicle_age_years":4,"annual_mileage_km":15000,"prior_claims":1,"vehicle_type":"suv"}'
+```
+
+A real rejection is captured in `docs/api_422_example.md`: an out-of-range age and
+an unknown vehicle type in one request, and the 422 body the service returns.
+
+---
+
+## 6. Tests
+
+`python -m pytest tests/ -q` gives **9 passed**: health, a valid prediction, and
+seven parametrised refusals (unknown vehicle type, age below the range, mileage
+above it, negative prior claims, an extra field, a missing field), plus a check
+that the cost never comes back negative. The captured output is
+`docs/pytest_output.txt`.
+
+---
+
+## 7. MLflow
+
+Every candidate is logged as its own run with cross-validated metrics only, and
+the final model gets a run with the single test evaluation and the model artifact.
+The test set is therefore never used to choose anything, and the comparison table
+shows the candidates as "not scored (by design)".
+
+| run | model_type | stage | CV MAE | test MAE | R² |
+| --- | --- | --- | --- | --- | --- |
+| candidate-dummy_mean | dummy_mean | candidate_cv | 12,882 | not scored | not scored |
+| candidate-ridge | ridge | candidate_cv | 10,693 | not scored | not scored |
+| candidate-gradient_boosting | gradient_boosting | candidate_cv | 10,734 | not scored | not scored |
+| final-ridge | ridge | final | — | 10,864 | 0.315 |
+
+The tracking store is `mlflow.db` (sqlite), because MLflow 3.x puts the plain
+file store in maintenance mode and refuses it without an environment flag. That is
+a deliberate change from the "local file store" the brief suggests, made because
+the file store no longer works in this version, and it is recorded here rather
+than hidden.
+
+`python -m src.find_best` reads the same store and prints the run with the lowest
+test MAE, which is how a promotion decision would be made.
+
+---
+
+## 8. The Streamlit demo
+
+`streamlit run src/app.py` starts on port 8501 (verified here: the server answers
+HTTP 200). The form's limits match the API's, the model is loaded once with
+`st.cache_resource`, and the page shows the test MAE beside every estimate so a
+planner knows the give-or-take. A radio switch sends the same payload to the
+FastAPI service instead, with a 5-second timeout and three distinct messages:
+service down, input rejected with the 422 body shown, and any other status code.
+
+---
+
+## 9. What runs here, and what needs a host
+
+| Piece | Status here |
+| --- | --- |
+| data generator, training, MLflow tracking, `find_best` | **run**, results above |
+| FastAPI service and its 9 tests | **run**, via `TestClient` and a live uvicorn smoke test |
+| Streamlit app | **run**, the server answers HTTP 200; the page itself was not opened in a browser |
+| Docker image | **not built**: no Docker daemon in this environment |
+| Public demo link | **not created**: no hosting here |
+
+The brief asks for a public demo on Streamlit Community Cloud or a Hugging Face
+Docker Space, and for a screenshot of a running container. Neither exists, and no
+link is claimed. What exists is everything needed to produce them: the app, the
+Dockerfile, the pinned requirements and the commands in `docs/docker_run.md`.
+
+---
+
+## 10. Monitoring
+
+`MONITORING.md` covers the three levels (service, data, model), the drift tests
+(PSI with ten quantile bins and a KS test, with a simulated 1.5x mileage shift as
+the test that proves the alert fires), the retraining trigger, the promotion step
+through MLflow and `find_best`, and rollback by redeploying the previous image tag.
+
+---
+
+## 11. Limitations
+
+1. **The data is synthetic** and generated from a rule, so the model recovers that rule and nothing about real claims.
+2. **R² 0.315 is modest**: the six fields explain about a third of the variance, and the rest is the noise the generator adds on purpose.
+3. **The Docker image was never built** and there is no public demo; both are documented rather than claimed.
+4. **The API loads the model at process start**, so a model change needs a restart or a redeploy; there is no hot reload.
+5. **No authentication and no rate limiting.** The service is a demonstration, not a production endpoint.
+6. **The prediction log does not exist yet.** Monitoring assumes the deployed service keeps one, which it does not do here.
+7. **The test set is 800 rows**, so the MAE has visible uncertainty; the ± 162 EGP CV spread is the best available indication of it.
+8. **This is a guided project**, built alongside the instructor's video series, and it should be described as guided on a CV.
