@@ -35,12 +35,12 @@ def test_predict_returns_a_positive_cost():
 @pytest.mark.parametrize(
     "payload",
     [
-        {**VALID, "vehicle_type": "truck"},          # not one of the three types
-        {**VALID, "driver_age": 15},                 # below the data range
-        {**VALID, "annual_mileage_km": 90000},       # above the data range
-        {**VALID, "prior_claims": -1},               # impossible
-        {**VALID, "colour": "red"},                  # extra field, forbidden
-        {k: v for k, v in VALID.items() if k != "driver_age"},  # missing field
+        {**VALID, "vehicle_type": "truck"},                                      
+        {**VALID, "driver_age": 15},                                       
+        {**VALID, "annual_mileage_km": 90000},                             
+        {**VALID, "prior_claims": -1},                           
+        {**VALID, "colour": "red"},                                          
+        {k: v for k, v in VALID.items() if k != "driver_age"},                 
     ],
 )
 def test_invalid_requests_are_rejected(payload):

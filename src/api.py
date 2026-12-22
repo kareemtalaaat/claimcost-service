@@ -1,10 +1,4 @@
-"""FastAPI service for the claim cost model.
-
-    uvicorn src.api:app --host 0.0.0.0 --port 8000
-
-The request schema mirrors the data ranges in the brief, so a value the model was
-never trained on is rejected with a 422 rather than scored.
-"""
+"""FastAPI service for the claim cost model. uvicorn src.api:app --host 0.0.0.0 --port 8000 The request schema mirrors the data ranges in the brief, so a value the model was never trained on is rejected with a 422 rather than scored."""
 
 from __future__ import annotations
 

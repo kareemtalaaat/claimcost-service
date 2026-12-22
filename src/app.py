@@ -1,11 +1,4 @@
-"""Streamlit demo for the claim cost model.
-
-    streamlit run src/app.py
-
-Two modes: score locally with the saved model (default, no service needed) or
-call the FastAPI service when it is running. The API mode has a timeout and a
-clear message when the service is down or rejects the input.
-"""
+"""Streamlit demo for the claim cost model. streamlit run src/app.py Two modes: score locally with the saved model (default, no service needed) or call the FastAPI service when it is running. The API mode has a timeout and a clear message when the service is down or rejects the input."""
 
 from __future__ import annotations
 

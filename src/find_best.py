@@ -1,7 +1,4 @@
-"""Print the MLflow run with the lowest test MAE.
-
-    python -m src.find_best
-"""
+"""Print the MLflow run with the lowest test MAE. python -m src.find_best"""
 
 from __future__ import annotations
 

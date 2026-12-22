@@ -1,15 +1,12 @@
-"""Load config.toml and expose it as a dictionary.
-
-Python 3.10 has no tomllib, so tomli is used; on 3.11 and later tomllib would do.
-"""
+"""Load config.toml and expose it as a dictionary. Python 3.10 has no tomllib, so tomli is used; on 3.11 and later tomllib would do."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-try:  # Python 3.11+
+try:                
     import tomllib as _toml
-except ModuleNotFoundError:  # Python 3.10
+except ModuleNotFoundError:               
     import tomli as _toml
 
 ROOT = Path(__file__).resolve().parent.parent

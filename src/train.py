@@ -1,11 +1,4 @@
-"""Train, compare, choose, evaluate once, save, and log the run to MLflow.
-
-    python -m src.train
-
-The simplicity rule in config.toml was written before the results were seen:
-among the models whose mean cross-validated MAE is within tolerance_pct of the
-best, keep the simplest one, where dummy < ridge < gradient_boosting.
-"""
+"""Train, compare, choose, evaluate once, save, and log the run to MLflow. python -m src.train The simplicity rule in config.toml was written before the results were seen: among the models whose mean cross-validated MAE is within tolerance_pct of the best, keep the simplest one, where dummy < ridge < gradient_boosting."""
 
 from __future__ import annotations
 
@@ -66,7 +59,7 @@ def main() -> None:
     df = pd.read_csv(resolve(cfg["data"]["raw_path"]))
     print(f"loaded {len(df)} rows from {cfg['data']['raw_path']}")
 
-    # split first: nothing below sees the test rows until the single evaluation
+                                                                               
     train, test = train_test_split(
         df, test_size=float(cfg["split"]["test_size"]),
         random_state=int(cfg["split"]["random_state"]),
@@ -91,8 +84,8 @@ def main() -> None:
             "folds": [float(s) for s in scores],
         }
         print(f"{name:18s} CV MAE {scores.mean():,.0f} +/- {scores.std():,.0f} EGP")
-        # one MLflow run per candidate, with cross-validated metrics only:
-        # the test set is not touched until the model is chosen
+                                                                          
+                                                               
         with mlflow.start_run(run_name=f"candidate-{name}"):
             mlflow.set_tag("model_type", name)
             mlflow.set_tag("stage", "candidate_cv")
@@ -116,7 +109,7 @@ def main() -> None:
 
     model = candidates(cfg)[chosen].fit(X_train, y_train)
 
-    # the test set, once
+                        
     X_test, y_test = test[NUMERIC + CATEGORICAL], test[TARGET]
     predictions = model.predict(X_test)
     test_metrics = {

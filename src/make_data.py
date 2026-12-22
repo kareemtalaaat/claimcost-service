@@ -1,11 +1,4 @@
-"""Generate the synthetic motor insurance claims table.
-
-4,000 rows, seed 42, the columns the brief asks for. The claim cost is built from
-a documented rule with noise, so a model has something real to learn and a
-baseline has something to lose against.
-
-    python -m src.make_data
-"""
+"""Generate the synthetic motor insurance claims table. 4,000 rows, seed 42, the columns the brief asks for. The claim cost is built from a documented rule with noise, so a model has something real to learn and a baseline has something to lose against. python -m src.make_data"""
 
 from __future__ import annotations
 
@@ -27,7 +20,7 @@ def build(n_rows: int, seed: int) -> pd.DataFrame:
     vehicle_type = rng.choice(VEHICLE_TYPES, size=n_rows, p=[0.5, 0.35, 0.15])
 
     base = np.array([BASE_COST[v] for v in vehicle_type])
-    # young drivers and older vehicles cost more; mileage and history add risk
+                                                                              
     age_factor = 1.0 + 0.9 * np.exp(-(driver_age - 18) / 6.0)
     vehicle_factor = 1.0 + 0.02 * vehicle_age
     mileage_factor = 1.0 + 0.25 * (mileage / 60000.0)
