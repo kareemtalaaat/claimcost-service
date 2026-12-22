@@ -206,3 +206,15 @@ through MLflow and `find_best`, and rollback by redeploying the previous image t
 6. **The prediction log does not exist yet.** Monitoring assumes the deployed service keeps one, which it does not do here.
 7. **The test set is 800 rows**, so the MAE has visible uncertainty; the ± 162 EGP CV spread is the best available indication of it.
 8. **This is a guided project**, built alongside the instructor's video series, and it should be described as guided on a CV.
+
+## 12. How AI was used
+
+AI assistance was used to scaffold the project: drafting the generator, the training
+script, the FastAPI service, the tests and this README, and to explain the brief. Every
+number in this README and in `reports/metrics.json` came from running the code in this
+repository on this machine, not from the assistant. The choices that carry the marks were
+reviewed by hand: the leakage rules in `src/train.py`, the simplicity rule that keeps the
+ridge model over a heavier candidate, the cost of the test set being opened once, and the
+validation ranges in the API schema. Where the assistant proposed something the brief does
+not allow, the brief won: the raw dataset is not committed, the Docker image is not claimed
+as built, and the demo is described as not deployed rather than described as live.
