@@ -161,8 +161,20 @@ test MAE, which is how a promotion decision would be made.
 
 ## 8. The Streamlit demo
 
-`streamlit run src/app.py` starts on port 8501 (verified here: the server answers
-HTTP 200). The form's limits match the API's, the model is loaded once with
+**Live at https://claimcost-service-maxsnnzw2zrdsnbuurp2c7.streamlit.app/** - opened
+in a browser and pressed: with the defaults (driver age 35, vehicle age 4, 15,000 km,
+one prior claim, sedan) it returned **12,282 EGP** and the caption "give or take
+about 10,864 EGP on average". The screenshot is
+`docs/screenshots/streamlit_demo_live.png`.
+
+The entry point is `streamlit_app.py` at the repository root, which puts the
+repository root on `sys.path` and then runs `main()` from `src/app.py`. That split
+exists because Streamlit Cloud puts only the main file's own folder on the path, so
+running `src/app.py` directly makes the `src` package unimportable. Locally,
+`streamlit run streamlit_app.py` works the same way; `streamlit run src/app.py`
+still works from the repository root.
+
+The form's limits match the API's, the model is loaded once with
 `st.cache_resource`, and the page shows the test MAE beside every estimate so a
 planner knows the give-or-take. A radio switch sends the same payload to the
 FastAPI service instead, with a 5-second timeout and three distinct messages:
@@ -176,14 +188,14 @@ service down, input rejected with the 422 body shown, and any other status code.
 | --- | --- |
 | data generator, training, MLflow tracking, `find_best` | **run**, results above |
 | FastAPI service and its 9 tests | **run**, via `TestClient` and a live uvicorn smoke test |
-| Streamlit app | **run**, the server answers HTTP 200; the page itself was not opened in a browser |
-| Docker image | **not built**: no Docker daemon in this environment |
-| Public demo link | **not created**: no hosting here |
+| Streamlit app | **run**, live on Streamlit Community Cloud and driven in a browser: 12,282 EGP for the default policy |
+| Docker image | **not built**: no Docker daemon in this environment, so there is no container screenshot |
+| Public demo link | **live**: https://claimcost-service-maxsnnzw2zrdsnbuurp2c7.streamlit.app/ |
 
-The brief asks for a public demo on Streamlit Community Cloud or a Hugging Face
-Docker Space, and for a screenshot of a running container. Neither exists, and no
-link is claimed. What exists is everything needed to produce them: the app, the
-Dockerfile, the pinned requirements and the commands in `docs/docker_run.md`.
+The public demo the brief asks for now exists and is linked above. The container
+screenshot does not: this machine has no Docker daemon, so the image has never
+been built or run here. The Dockerfile, the pinned requirements and the commands in
+`docs/docker_run.md` are what a host would need.
 
 ---
 
