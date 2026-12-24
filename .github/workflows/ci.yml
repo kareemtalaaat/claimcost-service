@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-and-prove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the test image
+        run: docker build --target test -t claimcost-test .
+
+      - name: Run the suite inside the container
+        run: docker run --rm claimcost-test pytest -v 2>&1 | tee pytest-in-container.log
+
+      - name: Build the runtime image
+        run: docker build --target runtime -t claimcost-api .
+
+      - name: Start the container
+        run: |
+          docker run -d --name claimcost -p 8000:8000 claimcost-api
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health >/dev/null; then
+              echo "service answered after $i tries"
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Prove the container, /health, whoami and /predict
+        run: bash scripts/ci_prove.sh
+
+      - name: Train and compare the MLflow runs
+        run: |
+          docker run --rm claimcost-test sh -c "python -m src.make_data && python -m src.train && python -m src.find_best" 2>&1 | tee mlflow-comparison.log
+
+      - name: Collect the evidence
+        if: always()
+        run: cat pytest-in-container.log mlflow-comparison.log ci-evidence.log > ci-log.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: claimcost-ci-log
+          path: ci-log.txt

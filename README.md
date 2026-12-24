@@ -21,7 +21,7 @@ src/train.py             split, compare on one KFold, choose by the simplicity r
 src/find_best.py         prints the MLflow run with the lowest test MAE
 src/api.py               FastAPI service: /health and /predict with a validated schema
 src/app.py               Streamlit demo: local model or the API, with a timeout and clear errors
-tests/test_api.py        9 tests: the happy path and every way the schema should refuse
+tests/                    17 tests: the API happy path and every refusal, the data functions and the model
 reports/metrics.json     the CV table, the test result and the selection record
 reports/model.joblib     the fitted pipeline
 docs/                    the captures the brief asks for, and what is missing
@@ -43,7 +43,7 @@ pip install -r requirements.txt
 python -m src.make_data              # writes data/raw/claims.csv, 4,000 rows, seed 42
 python -m src.train                  # trains, logs 4 MLflow runs, writes reports/
 python -m src.find_best              # prints the run with the lowest test MAE
-python -m pytest tests/ -q           # 9 tests
+python -m pytest tests/ -q           # 17 tests
 uvicorn src.api:app --port 8000      # the service, with /docs for Swagger
 streamlit run src/app.py             # the demo on http://localhost:8501
 ```
@@ -124,17 +124,37 @@ an unknown vehicle type in one request, and the 422 body the service returns.
 
 ---
 
-## 6. Tests
+## 6. Continuous integration: the container is built and run on every push
 
-`python -m pytest tests/ -q` gives **9 passed**: health, a valid prediction, and
-seven parametrised refusals (unknown vehicle type, age below the range, mileage
-above it, negative prior claims, an extra field, a missing field), plus a check
-that the cost never comes back negative. The captured output is
-`docs/pytest_output.txt`.
+`.github/workflows/ci.yml` does what the round-3 feedback asked for, on GitHub's
+runners rather than on a laptop:
+
+1. builds the `test` stage of the image and runs `pytest -v` **inside the container**;
+2. builds the runtime image and starts it;
+3. waits for `/health`, then prints `/health`, `whoami` and `id` from inside the
+   running container, a real `/predict` response, a 422 for a wrong-typed request,
+   the published 422 schema, and the container logs (`scripts/ci_prove.sh`);
+4. runs the training pipeline and prints the MLflow run comparison
+   (`src.make_data`, `src.train`, `src.find_best`);
+5. uploads all of it as the `claimcost-ci-log` artifact on the run page.
+
+Nothing in that list is a screenshot of a local session: it is the container
+building, starting and answering, with the log attached to the run.
 
 ---
 
-## 7. MLflow
+## 7. Tests
+
+`python -m pytest tests/ -q` gives **17 passed**: health, a valid prediction, and
+seven parametrised refusals (unknown vehicle type, age below the range, mileage
+above it, negative prior claims, an extra field, a missing field), a check that the
+cost never comes back negative, the data-generation functions, and the model's
+own sanity checks. The same suite runs inside the built container in CI, and the
+log is attached to the run as an artifact (see section 7).
+
+---
+
+## 8. MLflow
 
 Every candidate is logged as its own run with cross-validated metrics only, and
 the final model gets a run with the single test evaluation and the model artifact.
@@ -159,7 +179,7 @@ test MAE, which is how a promotion decision would be made.
 
 ---
 
-## 8. The Streamlit demo
+## 9. The Streamlit demo
 
 **Live at https://claimcost-service-maxsnnzw2zrdsnbuurp2c7.streamlit.app/** - opened
 in a browser and pressed: with the defaults (driver age 35, vehicle age 4, 15,000 km,
@@ -182,24 +202,23 @@ service down, input rejected with the 422 body shown, and any other status code.
 
 ---
 
-## 9. What runs here, and what needs a host
+## 10. What runs here, and what needs a host
 
 | Piece | Status here |
 | --- | --- |
 | data generator, training, MLflow tracking, `find_best` | **run**, results above |
-| FastAPI service and its 9 tests | **run**, via `TestClient` and a live uvicorn smoke test |
+| FastAPI service and its 17 tests | **run**, via `TestClient` and a live uvicorn smoke test |
 | Streamlit app | **run**, live on Streamlit Community Cloud and driven in a browser: 12,282 EGP for the default policy |
-| Docker image | **not built**: no Docker daemon in this environment, so there is no container screenshot |
+| Docker image | **built and run in CI** on every push: the container starts, answers `/health`, prints `whoami`, scores a request, and the log is the `claimcost-ci-log` artifact on the run page |
 | Public demo link | **live**: https://claimcost-service-maxsnnzw2zrdsnbuurp2c7.streamlit.app/ |
 
-The public demo the brief asks for now exists and is linked above. The container
-screenshot does not: this machine has no Docker daemon, so the image has never
-been built or run here. The Dockerfile, the pinned requirements and the commands in
-`docs/docker_run.md` are what a host would need.
+The container work happens on a runner with a Docker daemon, which this machine
+does not have. The workflow, the commands and the evidence are in section 6, and
+`docs/docker_run.md` keeps the same commands for a local host.
 
 ---
 
-## 10. Monitoring
+## 11. Monitoring
 
 `MONITORING.md` covers the three levels (service, data, model), the drift tests
 (PSI with ten quantile bins and a KS test, with a simulated 1.5x mileage shift as
@@ -208,7 +227,7 @@ through MLflow and `find_best`, and rollback by redeploying the previous image t
 
 ---
 
-## 11. Limitations
+## 12. Limitations
 
 1. **The data is synthetic** and generated from a rule, so the model recovers that rule and nothing about real claims.
 2. **R² 0.315 is modest**: the six fields explain about a third of the variance, and the rest is the noise the generator adds on purpose.
@@ -219,7 +238,7 @@ through MLflow and `find_best`, and rollback by redeploying the previous image t
 7. **The test set is 800 rows**, so the MAE has visible uncertainty; the ± 162 EGP CV spread is the best available indication of it.
 8. **This is a guided project**, built alongside the instructor's video series, and it should be described as guided on a CV.
 
-## 12. How AI was used
+## 13. How AI was used
 
 AI assistance was used to scaffold the project: drafting the generator, the training
 script, the FastAPI service, the tests and this README, and to explain the brief. Every

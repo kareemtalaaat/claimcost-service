@@ -27,9 +27,12 @@ def main() -> None:
     print(f"{len(runs)} runs, lowest test MAE first:")
     for run in runs:
         m = run.data.metrics
-        print(f"  {run.info.run_id}  {run.data.tags.get('model_type', '?'):18s} "
-              f"test MAE {m.get('test_mae_egp', float('nan')):,.0f} EGP  "
-              f"R2 {m.get('test_r2', float('nan')):.3f}")
+        name = run.data.tags.get("model_type", "?")
+        test = m.get("test_mae_egp")
+        cv = m.get(f"cv_mae_{name}", m.get("cv_mae_egp"))
+        cv_text = f"{cv:,.0f} EGP" if cv is not None else "n/a"
+        test_text = f"{test:,.0f} EGP" if test is not None else "CV comparison only"
+        print(f"  {name:18s} CV MAE {cv_text:>12s}  test MAE {test_text}")
     best = runs[0]
     print(f"\nbest run: {best.info.run_id} ({best.data.tags.get('model_type')})")
     print(f"artifact uri: {best.info.artifact_uri}")

@@ -1,5 +1,5 @@
 # ClaimCost API image.
-FROM python:3.11-slim
+FROM python:3.11-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -14,6 +14,14 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src ./src
 COPY config.toml ./
 COPY reports ./reports
+
+FROM base AS test
+
+COPY tests ./tests
+
+CMD ["pytest", "-v"]
+
+FROM base AS runtime
 
 # a non-root user, created after the install so pip does not need root at runtime
 RUN useradd --create-home --uid 10001 appuser \
