@@ -18,8 +18,9 @@ COPY reports ./reports
 FROM base AS test
 
 COPY tests ./tests
+COPY pytest.ini ./
 
-CMD ["pytest", "-v"]
+CMD ["python", "-m", "pytest", "-v"]
 
 FROM base AS runtime
 
