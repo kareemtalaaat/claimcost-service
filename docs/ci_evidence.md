@@ -41,4 +41,6 @@ dummy_mean         CV MAE   12,882 EGP  test MAE CV comparison only
 best run: e7f700611e824f7ab29960237f3646b8 (ridge)
 ```
 
-The full job log is attached to the run as the `claimcost-ci-log` artifact.
+The run page is `screenshots/ci_run.png`, the full job log is `ci_job_log.txt` (GitHub
+shows logs only to a signed-in account, so it is committed as text), and the same log
+is attached to the run as the `claimcost-ci-log` artifact.

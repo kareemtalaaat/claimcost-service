@@ -11,7 +11,8 @@ real tools.
 | MLflow run comparison | `mlflow_run_comparison.md`, generated from the local sqlite tracking store with the MLflow client | **real**, four runs with their metrics and run ids |
 | pytest result | `pytest_output.txt` and `ci_evidence.md` (the suite run inside the built container in CI) | **real**, 17 passed, in the container |
 | Swagger `/docs` 422 example | `api_422_example.md`, a real request and a real 422 body captured through `TestClient` | **real response**, but the rendered Swagger page itself was not screenshotted because there is no browser here |
-| Running Docker container | `ci_evidence.md`: the image built on a runner, the container started, `/health`, `whoami`, a real prediction and the logs | **real**, from the GitHub Actions run, linked in the file |
+| Running Docker container | `screenshots/ci_run.png` (the run page: green, commit, artifact) plus `ci_job_log.txt` (the full job log) and `ci_evidence.md` (the key lines) | **real**, from the GitHub Actions run |
+| The job log page itself | `ci_job_log.txt` | GitHub shows job logs only to a signed-in account, so the log is committed as text rather than screenshotted |
 
 Nothing here is a mock-up. The two gaps are stated rather than filled with an
 image that was not produced.
