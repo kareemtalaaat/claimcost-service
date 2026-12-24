@@ -6,9 +6,9 @@ from data to deployment as the Course 4 guided project.
 **Result.** The chosen model is a Ridge regression on the six policy fields. On
 800 held-out policies it has a **test MAE of 10,864 EGP** against a mean baseline's
 13,222 EGP, a 17.8% reduction, with R² 0.315. The API, the tests, the Streamlit
-demo and the MLflow tracking all run here. The public demo and the Docker run do
-not: this environment has no Docker daemon and no hosting, and that gap is stated
-in section 9 rather than papered over.
+demo and the MLflow tracking run here; the container is built, started and proved
+on GitHub Actions on every push, because this machine has no Docker daemon. The
+log of that run is `docs/ci_evidence.md` and the artifact on the run page.
 
 ---
 

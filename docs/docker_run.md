@@ -1,8 +1,10 @@
 # The Docker step
 
-**Not run here.** This environment has no Docker daemon (`docker` is not
-installed and there is no socket), so the image was never built and no container
-screenshot exists. The Dockerfile is written and is the one to run.
+**Built and run in CI.** This machine has no Docker daemon, so the image is built
+and started on GitHub Actions on every push: `.github/workflows/ci.yml` runs the
+suite inside the image, starts the container, prints `/health`, `whoami`, a real
+prediction and the 422, and uploads the log. `docs/ci_evidence.md` records one
+green run with its URL. The commands below are the same ones, for a local host.
 
 ```bash
 # build
